@@ -1,119 +1,45 @@
 ---
-- name: Create .config directory
+- name: Create config directories
   file:
-    path: "{{ home_dir }}/.config"
+    path: "{{ home_dir }}/{{ item }}"
     state: directory
     mode: '0755'
-  become: no
-
-- name: Create .zsh directory
-  file:
-    path: "{{ home_dir }}/.zsh"
-    state: directory
-    mode: '0755'
-  become: no
+  loop:
+    - .config
+    - .config/atuin
 
 - name: Create .gnupg directory
   file:
     path: "{{ home_dir }}/.gnupg"
     state: directory
     mode: '0700'
-  become: no
-
-- name: Create .config/atuin directory
-  file:
-    path: "{{ home_dir }}/.config/atuin"
-    state: directory
-    mode: '0755'
-  become: no
-
-- name: Find all .symlink files
-  find:
-    paths: "{{ dotfiles_dir }}"
-    patterns: "*.symlink"
-    recurse: yes
-  register: symlink_files
-  become: no
 
 - name: Check if config files already exist
   stat:
-    path: >-
-      {%- set filename = item.path | basename | regex_replace('\\.symlink$', '') -%}
-      {%- if filename == 'starship.toml' -%}
-        {{ home_dir }}/.config/{{ filename }}
-      {%- elif item.path | dirname | basename == 'atuin' -%}
-        {{ home_dir }}/.config/atuin/{{ filename }}
-      {%- elif filename == 'env' and item.path | dirname | basename == 'zsh' -%}
-        {{ home_dir }}/.zsh/{{ filename }}
-      {%- elif item.path | dirname | basename == 'gnupg' -%}
-        {{ home_dir }}/.gnupg/{{ filename }}
-      {%- else -%}
-        {{ home_dir }}/.{{ filename }}
-      {%- endif -%}
+    path: "{{ home_dir }}/{{ item.value }}"
   register: existing_config
-  loop: "{{ symlink_files.files }}"
+  loop: "{{ dotfile_links | dict2items }}"
   loop_control:
-    label: "{{ item.path | basename }}"
-  become: no
+    label: "{{ item.value }}"
 
-- name: Backup existing file (if not already a symlink)
+- name: Back up existing files
   copy:
-    src: >-
-      {%- set filename = item.item.path | basename | regex_replace('\\.symlink$', '') -%}
-      {%- if filename == 'starship.toml' -%}
-        {{ home_dir }}/.config/{{ filename }}
-      {%- elif item.item.path | dirname | basename == 'atuin' -%}
-        {{ home_dir }}/.config/atuin/{{ filename }}
-      {%- elif filename == 'env' and item.item.path | dirname | basename == 'zsh' -%}
-        {{ home_dir }}/.zsh/{{ filename }}
-      {%- elif item.item.path | dirname | basename == 'gnupg' -%}
-        {{ home_dir }}/.gnupg/{{ filename }}
-      {%- else -%}
-        {{ home_dir }}/.{{ filename }}
-      {%- endif -%}
-    dest: >-
-      {%- set filename = item.item.path | basename | regex_replace('\\.symlink$', '') -%}
-      {%- if filename == 'starship.toml' -%}
-        {{ home_dir }}/.config/{{ filename }}.backup-{{ lookup('pipe', 'date +%s') }}
-      {%- elif item.item.path | dirname | basename == 'atuin' -%}
-        {{ home_dir }}/.config/atuin/{{ filename }}.backup-{{ lookup('pipe', 'date +%s') }}
-      {%- elif filename == 'env' and item.item.path | dirname | basename == 'zsh' -%}
-        {{ home_dir }}/.zsh/{{ filename }}.backup-{{ lookup('pipe', 'date +%s') }}
-      {%- elif item.item.path | dirname | basename == 'gnupg' -%}
-        {{ home_dir }}/.gnupg/{{ filename }}.backup-{{ lookup('pipe', 'date +%s') }}
-      {%- else -%}
-        {{ home_dir }}/.{{ filename }}.backup-{{ lookup('pipe', 'date +%s') }}
-      {%- endif -%}
+    src: "{{ item.stat.path }}"
+    dest: "{{ item.stat.path }}.backup-{{ lookup('pipe', 'date +%s') }}"
     remote_src: yes
   when:
-    - item.stat.exists | default(false)
-    - not item.stat.islnk | default(true)
+    - item.stat.exists
+    - not item.stat.islnk
   loop: "{{ existing_config.results }}"
   loop_control:
-    label: "{{ item.item.path | basename }}"
-  become: no
+    label: "{{ item.item.value }}"
 
-- name: Create symlink
+- name: Create symlinks
   file:
-    src: "{{ item.path }}"
-    dest: >-
-      {%- set filename = item.path | basename | regex_replace('\\.symlink$', '') -%}
-      {%- if filename == 'starship.toml' -%}
-        {{ home_dir }}/.config/{{ filename }}
-      {%- elif item.path | dirname | basename == 'atuin' -%}
-        {{ home_dir }}/.config/atuin/{{ filename }}
-      {%- elif filename == 'env' and item.path | dirname | basename == 'zsh' -%}
-        {{ home_dir }}/.zsh/{{ filename }}
-      {%- elif item.path | dirname | basename == 'gnupg' -%}
-        {{ home_dir }}/.gnupg/{{ filename }}
-      {%- else -%}
-        {{ home_dir }}/.{{ filename }}
-      {%- endif -%}
+    src: "{{ dotfiles_dir }}/config/{{ item.key }}.symlink"
+    dest: "{{ home_dir }}/{{ item.value }}"
     state: link
     force: yes
-  loop: "{{ symlink_files.files }}"
+  loop: "{{ dotfile_links | dict2items }}"
   loop_control:
-    label: "{{ item.path | basename }}"
-  become: no
-
-
+    label: "{{ item.value }}"
