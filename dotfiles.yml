@@ -34,21 +34,5 @@
           Update the 'username' field in vars/secrets.yml to match your system username.
       when: username != ansible_facts.env.USER
 
-  tasks:
-    - name: Process template files
-      include_tasks: roles/dotfiles/tasks/templates.yml
-
-    - name: Setup private dotfiles checkout
-      include_tasks: roles/dotfiles/tasks/dotfiles_secret.yml
-
-    - name: Setup zsh plugins
-      include_tasks: roles/dotfiles/tasks/zsh.yml
-
-    - name: Setup symlinks
-      include_tasks: roles/dotfiles/tasks/symlinks.yml
-
-    - name: Setup agent skills
-      include_tasks: roles/dotfiles/tasks/agent_skills.yml
-
-    - name: Setup Codex skills
-      include_tasks: roles/dotfiles/tasks/codex_skills.yml
+  roles:
+    - dotfiles

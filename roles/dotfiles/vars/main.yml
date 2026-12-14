@@ -1,0 +1,9 @@
+---
+dotfile_links:
+  git/gitconfig: .gitconfig
+  git/gitignore: .gitignore
+  zsh/zshrc: .zshrc
+  zsh/env: .zsh/env
+  starship/starship.toml: .config/starship.toml
+  atuin/config.toml: .config/atuin/config.toml
+  gnupg/gpg-agent.conf: .gnupg/gpg-agent.conf
